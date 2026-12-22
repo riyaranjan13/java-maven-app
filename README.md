@@ -123,10 +123,32 @@ Expected:
 Hello from Azure!
 ```
 
-## 🚀 Publish the image to GHCR
+## 🚀 Publish to GHCR and deploy to Azure Container Apps
 
-The GitHub Actions workflow at `.github/workflows/publish-ghcr.yml` runs on pushes to `main`. It builds and tests the app, then publishes a commit-tagged image and `latest` to `ghcr.io/riyaranjan13/java-maven-app`. This workflow only publishes the image; Azure Container Apps pull/deployment steps can be added separately.
+The GitHub Actions workflow at `.github/workflows/publish-ghcr.yml` runs on pushes to `main`. It builds and tests the app, publishes a commit-tagged image and `latest` to `ghcr.io/riyaranjan13/java-maven-app`, then configures the existing Azure Container App `myapp` to pull the private GHCR image and updates it to the commit-tagged image. Configure the app's ingress to target port `8080`.
 
-The workflow uses the repository-provided `GITHUB_TOKEN` with `packages: write`, so no Azure credentials or GHCR personal access token are required to publish. The package's visibility is managed in GitHub Packages settings.
+### One-time GitHub and Azure setup
 
-To publish, push a commit to `main`. Once the workflow succeeds, the image can be found in the repository's GitHub Packages page.
+1. Configure an Azure app registration/service principal with a federated credential for this repository's `main` branch:
+   - Issuer: `https://token.actions.githubusercontent.com`
+   - Subject: `repo:riyaranjan13/java-maven-app:ref:refs/heads/main`
+   - Audience: `api://AzureADTokenExchange`
+
+   Grant it the **Container Apps Contributor** role on the resource group containing `myapp`.
+2. Add these **Actions variables** to the GitHub repository:
+
+   | Variable | Value |
+   | --- | --- |
+   | `AZURE_CLIENT_ID` | Azure app registration's client ID |
+   | `AZURE_TENANT_ID` | Azure tenant ID |
+   | `AZURE_SUBSCRIPTION_ID` | Azure subscription ID |
+   | `AZURE_RESOURCE_GROUP` | Resource group containing `myapp` |
+
+3. Create a GitHub classic personal access token with `read:packages` access to the private package. Add these **Actions secrets**:
+
+   | Secret | Value |
+   | --- | --- |
+   | `GHCR_USERNAME` | GitHub username that can read the package |
+   | `GHCR_PAT` | The token created above |
+
+The workflow uses the repository's `GITHUB_TOKEN` with `packages: write` to publish the image. Azure uses `GHCR_USERNAME` and `GHCR_PAT` to pull it. Push to `main` to publish and deploy; the image tag deployed is the commit SHA, so each deployment uses the exact image built by that workflow run.
