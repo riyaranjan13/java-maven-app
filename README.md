@@ -1,6 +1,6 @@
 # Java Maven App – Cloud & DevOps Deployment
 
-A containerized Java/Spring Boot application demonstrating a practical **DevOps deployment workflow using Maven, Docker, Jenkins integrated**
+A containerized Java/Spring Boot application demonstrating a practical DevOps deployment workflow using Maven, Docker, Jenkins, GitHub Actions, GitHub Container Registry (GHCR), and Azure Container Apps.
 
 ## 🚀 Project Overview
 
@@ -84,7 +84,7 @@ cd java-maven-app
 Build and test:
 
 ```bash
-mvn clean package
+mvn -f hello-world/pom.xml clean verify
 ```
 
 Expected result:
@@ -95,9 +95,10 @@ BUILD SUCCESS
 
 ## 🐳 Docker
 
-Build the Docker image:
+Build the Docker image from the application directory:
 
 ```bash
+cd hello-world
 docker build -t hello-world:v2 .
 ```
 
@@ -121,3 +122,11 @@ Expected:
 ```text
 Hello from Azure!
 ```
+
+## 🚀 Publish the image to GHCR
+
+The GitHub Actions workflow at `.github/workflows/publish-ghcr.yml` runs on pushes to `main`. It builds and tests the app, then publishes a commit-tagged image and `latest` to `ghcr.io/riyaranjan13/java-maven-app`. This workflow only publishes the image; Azure Container Apps pull/deployment steps can be added separately.
+
+The workflow uses the repository-provided `GITHUB_TOKEN` with `packages: write`, so no Azure credentials or GHCR personal access token are required to publish. The package's visibility is managed in GitHub Packages settings.
+
+To publish, push a commit to `main`. Once the workflow succeeds, the image can be found in the repository's GitHub Packages page.
